@@ -20,8 +20,7 @@ def df(a,q,kg,s,oc,th,tk,res,pa,K):
   if(land>>2==7-7*s)>kg:
    res.append((a|land<<5|1024|t<<11|cv(t,K),pa+(land,)))
   else:df(a,land,kg,s,oc&~t,th&~t,t,res,pa+(land,),K)
- if not z and tk:
-  res.append((a|q<<5|tk<<11|cv(tk,K),pa))
+ if not z and tk:res.append((a|q<<5|tk<<11|cv(tk,K),pa))
 def gn(B,W,K,s):
  us,th=(W,B)if s else(B,W);oc=us|th;res=[];m=us
  while m:l=m&-m;q=l.bit_length()-1;m^=l;df(q,q,K&l>0,s,oc^l,th,0,res,(q,),K)
@@ -31,21 +30,20 @@ def gn(B,W,K,s):
   t=sh(us*(d//2==s)or us&K,SD[d])&e
   while t:l=t&-t;to=l.bit_length()-1;t^=l;fr=S[to*4+3-d];res.append((fr|to<<5|((to>>2==7-7*s)>K>>fr&1)<<10,(fr,to)))
  return res
-TT={};NB=[0,0,0];K1=[0]*1024;K2=K1[:];HH=K1[:]
+TT={};NB=[0]*3;K1=[0]*1024;HH=K1[:]
 def se(B,W,K,s,q,g,d,a,b,h,ev):
  NB[0]+=1;NB[0]>NB[1]and 1/0
  if q>=40:return 15-30*((ev>0)==(s<1))
- key=h^Z[129+q]*(q>23)
- ent=TT.get(key,0)
+ ent=TT.get(key:=h^Z[129+q]*(q>23),0)
  if ent and ent>>19&127>=d:
   es=(ent&524287)-200000;fl=ent>>26&3
   if fl<1 or(es>=b if fl<2 else es<=a):return es
- mv=[*dict(gn(B,W,K,s))]
- if not mv:return-100000
- if d<=0 and not mv[0]>>11:return evl(B,W,K,s,ev)
- if not mv[0]>>11 and d<2 and(x:=evl(B,W,K,s,ev))+200<=a:return x
+ if not(mv:=[*dict(gn(B,W,K,s))]):return-100000
+ if d<4 and mv[0]<2048:
+  x=evl(B,W,K,s,ev)
+  if x-90*d>=b or d<2 and x+200<=a or d<1:return x
  d+=len(mv)<2
- mv.sort(key=lambda p:-(p>>37&~63+(p==ent>>28)*999+(p==K1[g])*32+(p==K2[g])*24+HH[p&1023]>>4))
+ mv.sort(key=lambda p:-(p>>37+(p==ent>>28)*999+(p==K1[g])*32+HH[p&1023]>>4))
  a0=a;bs=-I;o=s*64
  for i,p in enumerate(mv):
   cs=p>>11&M;fr=p&31;to=p>>5&31;fb=1<<fr;tb=1<<to;wk=K&fb>0;cr=p>>10&1
@@ -53,13 +51,13 @@ def se(B,W,K,s,q,g,d,a,b,h,ev):
   nh=h^Z[128]^Z[oo+fr]^Z[o2+to];c=cs;nev=ev+VP[o2+to]-VP[oo+fr]
   while c:l=c&-c;cq=l.bit_length()-1;c^=l;ix=64-o+(K&l>0)*32+cq;nh^=Z[ix];nev-=VP[ix]
   nB,nW=(B&~cs,W^fb|tb)if s else(B^fb|tb,W&~cs);nK=K&~cs^fb*wk^tb*(wk|cr)
-  nq=(q+1)*(not cs);rr=(d>2 and i>2 and not(cs|cr))*(1+(i>6));rr=max(0,rr-(HH[p&1023]>1500))
+  nq=(q+1)*(cs<1);rr=max(0,(d>2<i and cs|cr<1)*(1+(i>6))-(HH[p&1023]>1500))
   sc=-se(nB,nW,nK,s^1,nq,g+1,d-1-rr,-a-1 if i else-b,-a,nh,nev)
   if sc>a and(i or rr):sc=-se(nB,nW,nK,s^1,nq,g+1,d-1,-b,-a,nh,nev)
   sc-=(sc>99000)-(sc<-99000)
   if sc>bs:bs,bp=sc,p;a=max(a,sc)
   if a>=b:
-   if not cs:K2[g]=K1[g]if p!=K1[g]else K2[g];K1[g]=p;HH[p&1023]+=d*d
+   if not cs:K1[g]=p;HH[p&1023]+=d*d
    break
  TT[key]=bs+200000|d*(d>0)<<19|((bs>=b)+2*(bs<=a0))<<26|bp<<28
  return bs
@@ -69,13 +67,16 @@ def rt(B,W,K,s,q,g,bd):
  if len(mv)<2:return mv[0][1],0
  h=Z[128]*s;ev=0;m=B|W
  while m:l=m&-m;sq=l.bit_length()-1;m^=l;ix=(W&l>0)*64+(K&l>0)*32+sq;h^=Z[ix];ev+=VP[ix]
- NB[0]=0;NB[1]=bd;ph=dict(mv);pa,bs=mv[0][1],0;ext=0
+ NB[0]=0;NB[1]=bd;ph=dict(mv);pa=mv[0][1];bs=pv=ext=0
  for d in range(1,65):
-  try:sc=se(B,W,K,s,q,0,d,-I,I,h,ev)
+  try:
+   lo,hi=(pv-40,pv+40)if d>2 else(-I,I);sc=se(B,W,K,s,q,0,d,lo,hi,h,ev)
+   if sc<=lo:sc=se(B,W,K,s,q,0,d,-I,hi,h,ev)
+   elif sc>=hi:sc=se(B,W,K,s,q,0,d,lo,I,h,ev)
   except:break
   bs=sc;pa=ph.get(TT[h^Z[129+q]*(q>23)]>>28,pa)
   if bs>99000:break
-  if d>1 and not ext and(pv-sc>70 or(pv>0)!=(sc>0)):
+  if d>1 and not ext and(pv-sc>70 or pv*sc<0):
    ext=1;NB[1]=NB[1]*17//10
   pv=sc
  return pa,bs
@@ -87,9 +88,7 @@ while"done"!=g["status"]:
   p,s,q=g["position"].split();B=W=K=0;bt=1
   for ch in p:B|=bt*(ch in'bB');W|=bt*(ch in'wW');K|=bt*(ch in'BW');bt*=2
   pl=g["plies"];gm=g["game"];q=int(q)
-  pc=(B|W).bit_count()
-  bd=2000+(330+22*pc)*(24+gm)*(400-pl)*(56-pc)//32000
-  bd=min(bd,max(600,(13500000-NB[2])//((24-gm)*55+(400-pl)//2)))
+  bd=min(max(1500,(375+25*(pc:=(B|W).bit_count()))*(24+gm)*(400-pl)*(56-pc)//48000),max(600,(10**7-NB[2])//(1520-55*gm-pl//2)))
   pa,sc=rt(B,W,K,s=='w',q,pl,bd);NB[2]+=NB[0]
   if sc<-550:g=po("/resign",{"game":gm});break
   g=po("/move",{"game":gm,"move":"".join(chr(97+y*2%8+y//4%2)+str(y//4+1)for y in pa)})
